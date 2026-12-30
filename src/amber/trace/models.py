@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from amber.trace.canonical import Effect, ResultKind, canonical_tool_name, normalize_schema
 from amber.util.hashing import digest
 
-AdapterName = Literal["claude-stream", "claude-transcript", "agent-sdk", "mcp-proxy"]
+AdapterName = Literal["claude-stream", "claude-transcript", "agent-sdk", "mcp-proxy", "otel"]
 Origin = Literal["record", "import", "fallback"]
 Status = Literal["success", "failure", "unknown"]
 

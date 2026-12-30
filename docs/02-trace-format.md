@@ -69,7 +69,7 @@ class Trace(BaseModel):
     id: str
     workflow: str
     created_at: datetime
-    adapter: Literal["claude-stream", "claude-transcript", "agent-sdk", "mcp-proxy"]
+    adapter: Literal["claude-stream", "claude-transcript", "agent-sdk", "mcp-proxy", "otel"]
     harness: dict[str, str] = {}     # {"name": "claude-code", "version": "...", "model": "..."}
     task_prompt: str = ""
     inputs: dict[str, Any] = {}      # declared with --input k=v at record time
@@ -257,6 +257,23 @@ Notes:
 - `amber import <workflow> --proxy .amber/proxy [--since ISO]` builds a trace from all
   fragments across servers, ordered by `ts`, with `Thought`s absent, `task_prompt` from
   `--prompt` if given.
+
+### A5. `otel` — tool execution spans
+
+Read a single OTLP JSON document (`resourceSpans[].scopeSpans[].spans[]`).
+Select one trace ID before sorting by start time. Equal timestamps keep export
+order. The original ID lives in `harness.trace_id`.
+
+Map `gen_ai.operation.name=execute_tool` spans to calls. Accept a named tool
+when the operation is absent. A dotted name keeps its server prefix and a
+bare name gets `otel.`. Use `gen_ai.tool.call.id` or the span ID, parse
+`gen_ai.tool.call.arguments` as an object and normalize `gen_ai.tool.call.result`.
+A missing result stays empty. The OTLP error status or `error.type` marks a
+failed call. The tool's effect and the run outcome default to unknown.
+
+Sum `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` across model
+spans. Skip tool, agent and workflow totals to avoid counting nested usage
+twice. Treat exported arguments and results as sensitive. Redact before import.
 
 ## 4. Fixtures required by tests
 

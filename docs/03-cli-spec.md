@@ -45,9 +45,31 @@ Recorded weekly-report → t_20261102_1a2b3c
 Next: record 1–2 more runs with different inputs, then `amber align weekly-report --show`
 ```
 
-## `amber import <workflow> (<session.jsonl> | --latest | --proxy DIR) [--input k=v] [--prompt TEXT] [--status ...]`
-Import a Claude Code transcript or proxy fragments into a trace. `--latest` picks the newest
+## `amber import <workflow> (<session.jsonl> | --latest | --proxy DIR | --otel FILE) [--input k=v] [--prompt TEXT] [--status ...]`
+Import a Claude Code transcript, proxy fragments or OTLP JSON into a trace. `--latest` picks the newest
 non-agent `*.jsonl` in `~/.claude/projects/<encoded cwd>/`.
+
+For an OTLP file with several traces, pass `--otel-trace-id ID`. To try it
+with the seeded shop, run these commands in an initialized project at the
+repo root with Amber installed:
+
+```sh
+python examples/weekly-report/otel_export.py /tmp/shop.json
+amber import weekly-report --otel /tmp/shop.json
+```
+
+Expect `shop.week_range` followed by `shop.top_products`. The importer reads
+the file offline. To try the same import after the recording process exits,
+use a local Hexagon workspace with its optional [Python SDK 0.2.0](https://github.com/NexusFox88/Hexagon/releases/tag/sdk-v0.2.0).
+Only use this example with the seeded shop. It stores the two spans, including
+their arguments and results, in that workspace.
+
+```sh
+run=$(python examples/weekly-report/otel_export.py /tmp/original.json --record)
+python examples/weekly-report/otel_export.py /tmp/reloaded.json --read "$run"
+cmp /tmp/original.json /tmp/reloaded.json
+amber import weekly-report --otel /tmp/reloaded.json
+```
 
 ## `amber proxy --name <server> [--trace-dir DIR] -- <upstream command...>`
 Run the recording MCP proxy (stdio). Used from the host's MCP config, not interactively.
