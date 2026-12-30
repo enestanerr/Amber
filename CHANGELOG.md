@@ -8,6 +8,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Import tool calls and token counts from an OTLP JSON file with `amber import --otel`.
 - The plugin folder has a README, a 512 px icon and listing links (`icon`, `documentationUrl`,
   `supportUrl` in `plugin.json`) for Anthropic's plugin directory. The README says what the
   plugin runs and sends.

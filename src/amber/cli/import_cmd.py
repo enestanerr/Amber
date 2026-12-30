@@ -1,4 +1,4 @@
-"""``amber import <workflow> (<session.jsonl> | --latest | --proxy DIR)``."""
+"""Import one recorded workflow into the local trace store."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import typer
 
 from amber.adapters.claude_transcript import import_transcript, latest_transcript
 from amber.adapters.mcp_proxy import import_proxy
+from amber.adapters.otel import import_otel
 from amber.cli._context import open_store
 from amber.cli._inputs import parse_inputs, parse_status
 from amber.cli._output import JsonOpt, get_output, stderr
@@ -28,6 +29,10 @@ def import_(
     proxy: Annotated[
         Path | None, typer.Option("--proxy", help="Fold `amber proxy` fragments from DIR.")
     ] = None,
+    otel: Annotated[Path | None, typer.Option("--otel", help="OTLP JSON export.")] = None,
+    otel_trace_id: Annotated[
+        str | None, typer.Option("--otel-trace-id", help="Select a trace from a batch.")
+    ] = None,
     since: Annotated[
         str | None, typer.Option("--since", help="ISO timestamp; ignore older fragments.")
     ] = None,
@@ -39,19 +44,31 @@ def import_(
     ] = None,
     json_: JsonOpt = False,
 ) -> None:
-    """Import a transcript or proxy fragments as a trace."""
+    """Import a transcript, proxy fragments or an OTLP export as a trace."""
     out = get_output(ctx, json_)
-    sources = sum(1 for s in (path, latest, proxy) if s)
+    sources = sum(1 for s in (path, latest, proxy, otel) if s)
     if sources != 1:
         raise UsageError(
-            "give exactly one source: a transcript path, --latest or --proxy DIR",
+            "give exactly one source: a transcript path, --latest, --proxy DIR or --otel FILE",
             hint="amber import weekly-report ~/.claude/projects/<cwd>/<session>.jsonl",
         )
+    if otel_trace_id is not None and otel is None:
+        raise UsageError("--otel-trace-id requires --otel")
     store = open_store(ctx)
     inputs = parse_inputs(input_ or [])
     status_value = parse_status(status)
     warnings: list[str] = []
-    if proxy is not None:
+    if otel is not None:
+        trace = import_otel(
+            otel,
+            workflow=workflow,
+            select=otel_trace_id,
+            prompt=prompt or "",
+            inputs=inputs,
+            tags=tag,
+            status=status_value,
+        )
+    elif proxy is not None:
         since_dt = datetime.fromisoformat(since) if since else None
         trace = import_proxy(
             proxy,
